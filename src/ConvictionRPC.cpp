@@ -27,6 +27,7 @@ static char g_logPath[MAX_PATH];
 static bool g_debug = false;
 // Your own Discord application, named "Splinter Cell: Conviction" (Discord shows "Playing <app name>").
 static char g_clientId[64] = "1570262964869664853";
+static const char* const kDiffDefault[3] = {"Rookie", "Normal", "Realistic"};
 static char g_diffName[3][32] = {"Rookie", "Normal", "Realistic"};
 
 // Image asset keys: the art is uploaded to the Discord application (Rich Presence > Art Assets),
@@ -104,7 +105,8 @@ static void LoadConfig(bool startup) {
     g_showDifficultyInVersus = GetPrivateProfileIntA("Display", "ShowDifficultyInFaceOff", 0, g_iniPath) != 0;
     for (int i = 0; i < 3; i++) {
         char key[16]; sprintf_s(key, "Difficulty%d", i);
-        GetPrivateProfileStringA("Display", key, g_diffName[i], g_diffName[i], sizeof(g_diffName[i]), g_iniPath);
+        GetPrivateProfileStringA("Display", key, kDiffDefault[i], g_diffName[i], sizeof(g_diffName[i]), g_iniPath);
+        if (!g_diffName[i][0]) strcpy_s(g_diffName[i], kDiffDefault[i]);  // empty = the game's name
     }
     LeaveCriticalSection(&g_cfgLock);
 }
