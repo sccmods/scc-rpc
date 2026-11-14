@@ -242,8 +242,8 @@ static int PatchIAT(HMODULE mod) {
 }
 
 static void InstallFileHooks() {
-    // Chain to whatever the exe's import table already holds (another plugin's hook, e.g.
-    // DeniableOpsNPCs, if it loaded earlier), not straight to kernel32, so earlier hooks keep working.
+    // Chain to whatever the exe's import table already holds (another plugin's hook, if it
+    // loaded earlier), not straight to kernel32, so earlier hooks keep working.
     // The exe owns the UMD reader; the Lead engine DLLs are patched too in case they open packages.
     const char* mods[] = {nullptr, "Lead3DEngine.dll", "Lead3DOffline.dll", "LeadD3DRender.dll", "LeadD3DRenderR.dll"};
     for (const char* m : mods) {
@@ -420,7 +420,7 @@ static void EnsureSubclassed() {
     if (!best.first) return;
     g_wndUnicode = IsWindowUnicode(best.first) != FALSE;
     // The game thread may deliver a message the moment the new procedure is in, so the previous one
-    // must already be stored: read it first, then swap. If another mod (ConvictionWindowed)
+    // must already be stored: read it first, then swap. If another mod
     // subclassed in between, the swap returns its procedure instead and we chain to that.
     WNDPROC cur = g_wndUnicode ? (WNDPROC)GetWindowLongPtrW(best.first, GWLP_WNDPROC)
                                : (WNDPROC)GetWindowLongPtrA(best.first, GWLP_WNDPROC);
