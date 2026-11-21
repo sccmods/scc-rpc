@@ -19,6 +19,9 @@
 #include <string>
 #include "scc.h"  // scc::GameBuild only
 
+#include "scc.h"
+#include "text.h"
+
 // ---------------------------------------------------------------------------------------------
 // Config / logging
 // ---------------------------------------------------------------------------------------------
@@ -458,37 +461,38 @@ static void EnsureSubclassed() {
 // ---------------------------------------------------------------------------------------------
 // Presentation
 // ---------------------------------------------------------------------------------------------
-// Names are the game's own (loc-int.umd [SINGLEMISSIONS] / [GameModeOthers]).
-struct MapInfo { const char* file; const char* name; char kind; const char* image; };  // kind: S=story, C=co-op, D=deniable ops, M=menu
+// Names are the game's own (loc-int.umd [SINGLEMISSIONS] / [GameModeOthers]); text.h has them in
+// every language the mod manager offers (scc::Language()).
+struct MapInfo { const char* file; Text name; char kind; const char* image; };  // kind: S=story, C=co-op, D=deniable ops, M=menu
 static const MapInfo kMaps[] = {
-    {"menu", "Main Menu", 'M', "menu"},
-    {"01_Market", "Merchant's Street Market", 'S', "map_01_market"},
-    {"02_Museum", "Kobin's Mansion", 'S', "map_02_museum"},
-    {"03_Airfield", "Price Airfield", 'S', "map_03_airfield"},
-    {"04_FB-Coste", "Diwaniya, Iraq", 'S', "map_04_fbcoste"},
-    {"05_WashingtonMonument", "Washington Monument", 'S', "map_05_washington"},
-    {"06_WindowlessBuilding", "White Box Laboratories", 'S', "map_06_whitebox"},
-    {"07_LincolnMemorial", "Lincoln Memorial", 'S', "map_07_lincoln"},
-    {"08_ThirdEchelon_A", "Third Echelon HQ", 'S', "map_08_thirdechelon"},
-    {"08_ThirdEchelon_B", "Third Echelon HQ", 'S', "map_08_thirdechelon"},
-    {"09_AbandonedReservoir_A", "Michigan Ave. Reservoir", 'S', "map_09_reservoir"},
-    {"09_AbandonedReservoir_B", "Michigan Ave. Reservoir", 'S', "map_09_reservoir"},
-    {"10_StreetsAndGarden_A", "Downtown District", 'S', "map_10_downtown"},
-    {"10_StreetsAndGarden_B", "Downtown District", 'S', "map_10_downtown"},
-    {"11_WhiteHouse_A", "The White House", 'S', "map_11_whitehouse"},
-    {"11_WhiteHouse_B", "The White House", 'S', "map_11_whitehouse"},
-    {"C01_MafiaClub", "St. Petersburg Banya", 'C', "map_c01_banya"},
-    {"C02_Embassy", "Russian Embassy", 'C', "map_c02_embassy"},
-    {"C03_Bunker", "Yastreb Complex", 'C', "map_c03_yastreb"},
-    {"C04_ResearchBase", "Mozdok Grounds", 'C', "map_c04_mozdok"},
-    {"C05_Antonov", "Mozdok Grounds", 'C', "map_c05_antonov"},
-    {"T01_LumberMill", "Lumber Mill", 'D', nullptr},
-    {"T03_PrintingPress", "Printing Press", 'D', nullptr},
-    {"T04_ThirdEchelon", "Third Echelon", 'D', nullptr},
-    {"T05_Docks", "San Francisco, CA", 'D', nullptr},
-    {"T06_Cemetery", "New Orleans, LA", 'D', nullptr},
-    {"T07_Jail", "Portland, ME", 'D', nullptr},
-    {"T08_SecretLabs", "Salt Lake City, UT", 'D', nullptr},
+    {"menu", T_MainMenuName, 'M', "menu"},
+    {"01_Market", T_Market, 'S', "map_01_market"},
+    {"02_Museum", T_Museum, 'S', "map_02_museum"},
+    {"03_Airfield", T_Airfield, 'S', "map_03_airfield"},
+    {"04_FB-Coste", T_Diwaniya, 'S', "map_04_fbcoste"},
+    {"05_WashingtonMonument", T_Washington, 'S', "map_05_washington"},
+    {"06_WindowlessBuilding", T_WhiteBox, 'S', "map_06_whitebox"},
+    {"07_LincolnMemorial", T_Lincoln, 'S', "map_07_lincoln"},
+    {"08_ThirdEchelon_A", T_ThirdEchelonHQ, 'S', "map_08_thirdechelon"},
+    {"08_ThirdEchelon_B", T_ThirdEchelonHQ, 'S', "map_08_thirdechelon"},
+    {"09_AbandonedReservoir_A", T_Reservoir, 'S', "map_09_reservoir"},
+    {"09_AbandonedReservoir_B", T_Reservoir, 'S', "map_09_reservoir"},
+    {"10_StreetsAndGarden_A", T_Downtown, 'S', "map_10_downtown"},
+    {"10_StreetsAndGarden_B", T_Downtown, 'S', "map_10_downtown"},
+    {"11_WhiteHouse_A", T_WhiteHouse, 'S', "map_11_whitehouse"},
+    {"11_WhiteHouse_B", T_WhiteHouse, 'S', "map_11_whitehouse"},
+    {"C01_MafiaClub", T_Banya, 'C', "map_c01_banya"},
+    {"C02_Embassy", T_Embassy, 'C', "map_c02_embassy"},
+    {"C03_Bunker", T_Yastreb, 'C', "map_c03_yastreb"},
+    {"C04_ResearchBase", T_Mozdok, 'C', "map_c04_mozdok"},
+    {"C05_Antonov", T_Mozdok, 'C', "map_c05_antonov"},
+    {"T01_LumberMill", T_LumberMill, 'D', nullptr},
+    {"T03_PrintingPress", T_PrintingPress, 'D', nullptr},
+    {"T04_ThirdEchelon", T_ThirdEchelon, 'D', nullptr},
+    {"T05_Docks", T_SanFrancisco, 'D', nullptr},
+    {"T06_Cemetery", T_NewOrleans, 'D', nullptr},
+    {"T07_Jail", T_Portland, 'D', nullptr},
+    {"T08_SecretLabs", T_SaltLake, 'D', nullptr},
 };
 
 static const MapInfo* FindMap(const char* file) {
@@ -497,7 +501,12 @@ static const MapInfo* FindMap(const char* file) {
 }
 
 // EGameMode: SinglePlayer, Hunter, CoopStory, LastStand, FaceOff, PureStealth
-static const char* kModeNames[] = {"Story", "Hunter", "Co-op Story", "Last Stand", "Face-Off", "Infiltration"};
+static const Text kModeNames[] = {T_Story, T_Hunter, T_CoopStory, T_LastStand, T_FaceOff, T_Infiltration};
+
+static const char* Say(Text t) { return scc::Pick(kText[t]); }
+
+// A difficulty name: the INI's, translated when it is still the English default.
+static std::string DiffName(int d);
 
 static void JsonEscape(std::string& out, const char* s) {
     for (; *s; ++s) {
@@ -519,40 +528,49 @@ static std::string ToUtf8(const char* s) {
 static const char* kCharacterName[] = {"Archer", "Kestrel"};
 static const char* kCharacterFaction[] = {"Third Echelon", "Voron"};
 
+static std::string DiffName(int d) {
+    static const Text kDiff[3] = {T_Rookie, T_Normal, T_Realistic};
+    if (_stricmp(g_diffName[d], kDiffDefault[d]) == 0) return Say(kDiff[d]);
+    return ToUtf8(g_diffName[d]);
+}
+
 static std::string BuildActivity(const GameState& st) {
     std::string details, state, largeImage, largeText, smallImage, smallText;
     const MapInfo* mi = st.map[0] ? FindMap(st.map) : nullptr;
     char kind = mi ? mi->kind : (st.map[0] ? '?' : 'B');
 
     if (kind == 'B' || kind == 'M') {
-        details = kind == 'B' ? "Starting up" : "In the main menu";
+        details = Say(kind == 'B' ? T_StartingUp : T_MainMenu);
         largeImage = Img("menu");
         largeText = "Splinter Cell: Conviction";
     } else {
-        details = mi ? mi->name : st.map;
+        details = mi ? Say(mi->name) : st.map;
         int mode = st.mode;
         if (kind == 'S') mode = 0;                                       // SP maps are always the story campaign
         else if (mode == 0 || mode < 0) mode = (kind == 'C') ? 2 : -1;   // session says SP/unknown on a co-op map
         bool deniableOps = mode == 1 || mode >= 3 || (mode < 0 && kind == 'D');
 
         std::string modeStr;
-        if (deniableOps) modeStr = mode > 0 ? std::string("Deniable Ops: ") + kModeNames[mode] : "Deniable Ops";
-        else if (mode >= 0) modeStr = kModeNames[mode];
+        if (deniableOps) modeStr = mode > 0 ? std::string(Say(T_DeniableOps)) + ": " + Say(kModeNames[mode]) : Say(T_DeniableOps);
+        else if (mode >= 0) modeStr = Say(kModeNames[mode]);
 
         bool showDiff = st.difficulty >= 0 && (mode != 4 || g_showDifficultyInVersus);
         state = modeStr;
         if (showDiff) {
             if (!state.empty()) state += " - ";
-            state += ToUtf8(g_diffName[st.difficulty]);
+            state += DiffName(st.difficulty);
             char key[16]; sprintf_s(key, "difficulty%d", st.difficulty);
             smallImage = Img(key);
-            smallText = ToUtf8(g_diffName[st.difficulty]);
+            smallText = DiffName(st.difficulty);
         }
 
         bool coop = kind != 'S';
         std::string who;
-        if (coop && st.character >= 0)
-            who = std::string("Playing as ") + kCharacterName[st.character] + " (" + kCharacterFaction[st.character] + ")";
+        if (coop && st.character >= 0) {  // "Playing as {0} ({1})"
+            who = Say(T_PlayingAs);
+            for (auto [tag, v] : {std::pair{"{0}", kCharacterName[st.character]}, std::pair{"{1}", kCharacterFaction[st.character]}})
+                if (size_t at = who.find(tag); at != std::string::npos) who.replace(at, 3, v);
+        }
 
         // Deniable Ops has no map art: show the operative. Story maps use their loading-screen art.
         if (deniableOps && st.character >= 0) largeImage = Img(st.character ? "kestrel" : "archer");
