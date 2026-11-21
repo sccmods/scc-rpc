@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include "scc.h"  // scc::GameBuild only
 
 // ---------------------------------------------------------------------------------------------
 // Config / logging
@@ -260,11 +261,15 @@ static void InstallFileHooks() {
 // ---------------------------------------------------------------------------------------------
 // Game memory access (main thread only)
 // ---------------------------------------------------------------------------------------------
-// Addresses for Conviction_game.exe (retail/Uplay/Steam 1.04, image base 0x400000, no ASLR).
-static const DWORD VA_GetGameInfo     = 0x00592735;  // GameInfo* __cdecl ()
-static const DWORD VA_SessionGetInt   = 0x00845154;  // int __thiscall Session::GetInt(int idx)
-static const DWORD VA_SessionGlobal   = 0x0142DFB8;  // Session* g_pSession
-static const DWORD VA_GetPlayerInfo   = 0x00D79BD1;  // PlayerInfo* __thiscall(?, int primary) — ecx unused
+// Addresses for Conviction_game.exe 1.04 (image base 0x400000, no ASLR): retail here, the Ubisoft
+// Connect 2015 rebuild's in VerifySignatures. Any other build: no game-memory reads (map only).
+static DWORD VA_GetGameInfo     = 0x00592735;  // GameInfo* __cdecl ()
+static DWORD VA_SessionGetInt   = 0x00845154;  // int __thiscall Session::GetInt(int idx)
+static DWORD VA_SessionGlobal   = 0x0142DFB8;  // Session* g_pSession
+static DWORD VA_GetPlayerInfo   = 0x00D79BD1;  // PlayerInfo* __thiscall(?, int primary) — ecx unused
+static DWORD VA_TravelUrlLoad   = 0x007C5C25;  // mov ecx,[g_pSession] in the travel-URL builder
+static DWORD VA_CharByteRead    = 0x004F14EA;  // mov al,[ecx+101h]
+static const char* SIG_TravelUrlLoad = "8B 0D B8 DF 42 01";
 static const DWORD OFF_Difficulty     = 0x68C;
 static const DWORD OFF_Character      = 0x101;       // byte: 0 = US (Archer), 1 = RU (Kestrel)
 static const DWORD OFF_CharClassName  = 0x30;        // FString[2] {data,num,max,..} stride 0x14, indexed by character
@@ -289,15 +294,27 @@ static bool CheckBytes(DWORD va, const char* hex) {
 
 static void VerifySignatures() {
     if (GetModuleHandleA(nullptr) != (HMODULE)0x400000) { Log("Unexpected image base; game-memory reads disabled"); return; }
+    const int build = scc::GameBuild();
+    Log("Game build: %s", scc::BuildName(build));
+    if (build == scc::BUILD_UNKNOWN) { Log("Unknown game build; game-memory reads disabled"); return; }
+    if (build == scc::BUILD_UBI2015) {
+        VA_GetGameInfo = 0x00592CA9;
+        VA_SessionGetInt = 0x00845338;
+        VA_SessionGlobal = 0x0142F078;
+        VA_GetPlayerInfo = 0x00D79886;
+        VA_TravelUrlLoad = 0x007C6100;
+        VA_CharByteRead = 0x004F18DF;
+        SIG_TravelUrlLoad = "8B 0D 78 F0 42 01";
+    }
     // sub_592735: call GetEngine; test eax,eax; je; mov edx,[eax]; mov ecx,eax; call [edx+104h]
     g_sigGameInfo = CheckBytes(VA_GetGameInfo, "E8 ?? ?? ?? ?? 85 C0 74 0C 8B 10 8B C8 FF 92 04 01 00 00");
     // sub_845154: mov eax,[ecx+28h]; test eax,eax; je; mov eax,[eax+5Ch]; mov ecx,[esp+4]
     g_sigSession = CheckBytes(VA_SessionGetInt, "8B 41 28 85 C0 74 18 8B 40 5C 8B 4C 24 04") &&
-                   CheckBytes(0x007C5C25, "8B 0D B8 DF 42 01");   // mov ecx,[g_pSession] in the travel-URL builder
+                   CheckBytes(VA_TravelUrlLoad, SIG_TravelUrlLoad);   // mov ecx,[g_pSession] in the travel-URL builder
     // sub_D79BD1: push esi; push edi; call GetEngine; mov esi,eax; mov eax,[esi]; mov ecx,esi; call [eax+1F0h]
     // sub_4F14EA: mov al,[ecx+101h] — confirms the character byte offset
     g_sigPlayer = CheckBytes(VA_GetPlayerInfo, "56 57 E8 ?? ?? ?? ?? 8B F0 8B 06 8B CE FF 90 F0 01 00 00") &&
-                  CheckBytes(0x004F14EA, "8A 81 01 01 00 00 33 D2 3A C2");
+                  CheckBytes(VA_CharByteRead, "8A 81 01 01 00 00 33 D2 3A C2");
     Log("Signatures: GameInfo=%d Session=%d Player=%d", g_sigGameInfo, g_sigSession, g_sigPlayer);
 }
 
