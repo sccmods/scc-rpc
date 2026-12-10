@@ -281,6 +281,7 @@ static const int   SESSION_GAMEMODE   = 3;
 static bool g_sigGameInfo = false, g_sigSession = false, g_sigPlayer = false;
 
 static bool CheckBytes(DWORD va, const char* hex) {
+    hex = scc::SteamPattern(va, hex);
     auto p = (const BYTE*)va;
     __try {
         for (const char* h = hex; *h; ) {
@@ -300,13 +301,13 @@ static void VerifySignatures() {
     const int build = scc::GameBuild();
     Log("Game build: %s", scc::BuildName(build));
     if (build == scc::BUILD_UNKNOWN) { Log("Unknown game build; game-memory reads disabled"); return; }
-    if (build == scc::BUILD_UBI2015) {
-        VA_GetGameInfo = 0x00592CA9;
-        VA_SessionGetInt = 0x00845338;
-        VA_SessionGlobal = 0x0142F078;
-        VA_GetPlayerInfo = 0x00D79886;
-        VA_TravelUrlLoad = 0x007C6100;
-        VA_CharByteRead = 0x004F18DF;
+    if (scc::UbiLayout(build)) {
+        VA_GetGameInfo = scc::VA(0, 0x00592CA9);
+        VA_SessionGetInt = scc::VA(0, 0x00845338);
+        VA_SessionGlobal = scc::VA(0, 0x0142F078);
+        VA_GetPlayerInfo = scc::VA(0, 0x00D79886);
+        VA_TravelUrlLoad = scc::VA(0, 0x007C6100);
+        VA_CharByteRead = scc::VA(0, 0x004F18DF);
         SIG_TravelUrlLoad = "8B 0D 78 F0 42 01";
     }
     // sub_592735: call GetEngine; test eax,eax; je; mov edx,[eax]; mov ecx,eax; call [edx+104h]
